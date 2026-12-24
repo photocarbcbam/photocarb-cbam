@@ -137,6 +137,24 @@ html body .wizard-sidebar button.completed .step-index{color:#23a66b!important}
   html body .wizard-sidebar button{min-height:52px!important}
 }
 
+
+/* Complete multi-page PDF/print layout: remove the preview modal scroll limits. */
+@media print {
+  html, body { height:auto !important; overflow:visible !important; }
+  body { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .modal { position:static !important; inset:auto !important; display:block !important; height:auto !important; max-height:none !important; overflow:visible !important; padding:0 !important; background:#fff !important; }
+  .modal-box { width:100% !important; max-width:none !important; height:auto !important; max-height:none !important; overflow:visible !important; margin:0 !important; padding:0 !important; box-shadow:none !important; border:0 !important; }
+  #previewContent { display:block !important; height:auto !important; max-height:none !important; overflow:visible !important; }
+  .table-wrap { overflow:visible !important; border-radius:0 !important; }
+  .preview-table, table { width:100% !important; min-width:0 !important; table-layout:fixed !important; }
+  .preview-table th, .preview-table td { white-space:normal !important; overflow-wrap:anywhere !important; word-break:normal !important; }
+  .preview-section { break-inside:auto !important; page-break-inside:auto !important; }
+  .preview-section h3 { break-after:avoid-page; page-break-after:avoid; }
+  .preview-table tr { break-inside:avoid !important; page-break-inside:avoid !important; }
+  .preview-item { break-inside:avoid; page-break-inside:avoid; }
+  .preview-logo { max-width:180px !important; max-height:70px !important; }
+}
+@page { size:A4 portrait; margin:12mm; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
@@ -328,6 +346,8 @@ function printPDF(){if(!validate())return;document.getElementById("previewConten
 function openEmailDialog(){
  if(!validate())return;
  const data=collect();
+ document.getElementById("previewContent").innerHTML=previewHTML(data);
+ document.getElementById("previewModal").classList.add("show");
  document.getElementById("replyEmail").value=data.fields.responsibleEmail||"";
  document.getElementById("emailSendStatus").textContent="";
  document.getElementById("emailModal").classList.add("show");
@@ -343,7 +363,11 @@ async function sendFormByEmail(event){
  try{
   if(typeof html2pdf!=="function")throw new Error("La bibliothèque PDF n'a pas pu être chargée. Vérifiez votre connexion Internet.");
   const data=collect();
-  const pdfBlob=await html2pdf().set({margin:[10,10,12,10],filename:"Formulaire_CBAM.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:1.6,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(document.getElementById("previewContent")).outputPdf("blob");
+  const preview=document.getElementById("previewContent");
+  preview.innerHTML=previewHTML(data);
+  document.getElementById("previewModal").classList.add("show");
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const pdfBlob=await html2pdf().set({margin:[10,10,12,10],filename:"Formulaire_CBAM.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:1.8,useCORS:true,backgroundColor:"#ffffff",windowWidth:1100},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".preview-item",".preview-table tr"]}}).from(preview).outputPdf("blob");
   const reader=new FileReader();
   const pdfBase64=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("Lecture du PDF impossible."));reader.readAsDataURL(pdfBlob);});
   button.textContent="Envoi à PhotoCarb…";
